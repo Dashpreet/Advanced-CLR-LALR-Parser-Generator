@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Berserker Engine</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #050505; color: #e0e0e0; padding: 2rem; max-width: 950px; margin: auto; }
+        .container { background: #121212; padding: 2.5rem; border-radius: 10px; border: 1px solid #330000; box-shadow: 0 10px 30px rgba(200, 0, 0, 0.1); }
+        h1 { color: #ff3333; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 2px; }
+        .subtitle { color: #888; margin-top: 0; margin-bottom: 25px; font-style: italic; }
+        .input-group { display: flex; flex-direction: column; gap: 15px; }
+        label { color: #ff4d4d; font-weight: bold; text-transform: uppercase; font-size: 14px; letter-spacing: 1px; }
+        textarea, input[type="text"] { width: 100%; box-sizing: border-box; padding: 14px; font-size: 16px; border: 1px solid #4a0000; border-radius: 6px; background: #0a0a0a; color: #fff; font-family: 'Courier New', Courier, monospace; }
+        textarea:focus, input[type="text"]:focus { outline: none; border-color: #ff3333; box-shadow: 0 0 8px rgba(255, 51, 51, 0.4); }
+        button { padding: 15px 30px; font-size: 16px; background: linear-gradient(135deg, #8b0000, #d32f2f); color: white; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: 0.3s; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
+        button:hover { background: linear-gradient(135deg, #d32f2f, #ff3333); box-shadow: 0 4px 15px rgba(211, 47, 47, 0.4); transform: translateY(-2px); }
+        
+        #outputContainer { display: none; margin-top: 35px; border-top: 2px solid #330000; padding-top: 20px; }
+        h3 { color: #ff4d4d; }
+        /* The Terminal Window */
+        pre { background: #000; color: #ff6666; padding: 20px; border-radius: 6px; overflow-y: auto; max-height: 500px; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; border-left: 5px solid #d32f2f; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); line-height: 1.4; }
+        .cursor { display: inline-block; width: 8px; height: 18px; background-color: #ff3333; animation: blink 1s step-end infinite; vertical-align: bottom; margin-left: 2px; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>The Parsing Engine</h1>
+        <p class="subtitle">Advanced CLR & LALR Parser Generator</p>
+        
+        <div class="input-group">
+            <div>
+                <label for="grammar">Grammar Rules (Format: S->E)</label>
+                <textarea id="grammar" rows="7">S->E
+E->E+T
+E->T
+T->T*F
+T->F
+F->(E)
+F->i</textarea>
+            </div>
+            
+            <div>
+                <label for="expression">Expression</label>
+                <input type="text" id="expression" value="i + i * 5" placeholder="Enter expression (use 'i' for identifiers)...">
+            </div>
+            
+            <button id="execBtn" onclick="runCompiler()">Initiate Parsing Sequence</button>
+        </div>
+
+        <div id="outputContainer">
+            <h3>Terminal Output:</h3>
+            <pre><span id="outputConsole"></span><span class="cursor"></span></pre>
+        </div>
+    </div>
+
+    <script>
+        async function runCompiler() {
+            const gram = document.getElementById('grammar').value;
+            const expr = document.getElementById('expression').value;
+            const outputConsole = document.getElementById('outputConsole');
+            const outputContainer = document.getElementById('outputContainer');
+            const btn = document.getElementById('execBtn');
+
+            outputContainer.style.display = 'block';
+            outputConsole.textContent = '> Establishing secure link to C Engine...\n> Compiling ruleset...\n\n';
+            btn.disabled = true;
+            btn.style.opacity = '0.5';
+
+            try {
+                const response = await fetch('/api/compile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ grammar: gram, expression: expr })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    outputConsole.textContent = ""; // Clear loader
+                    typeWriter(data.result, outputConsole, 0); // Start animation
+                } else {
+                    outputConsole.textContent = "[CRASH] " + data.error;
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                }
+            } catch (err) {
+                outputConsole.textContent = "[FATAL] Connection to backend severed.";
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            }
+        }
+
+        // Line-by-Line Typewriter Animation
+        function typeWriter(text, element, index) {
+            const lines = text.split('\n');
+            if (index < lines.length) {
+                element.textContent += lines[index] + '\n';
+                
+                // Auto-scroll to the bottom of the terminal window
+                const preElement = element.parentElement;
+                preElement.scrollTop = preElement.scrollHeight;
+
+                setTimeout(() => {
+                    typeWriter(text, element, index + 1);
+                }, 15); // Adjust this number (in milliseconds) for faster/slower printing
+            } else {
+                // Done printing
+                document.getElementById('execBtn').disabled = false;
+                document.getElementById('execBtn').style.opacity = '1';
+                element.textContent += "\n> EXECUTION COMPLETE.";
+            }
+        }
+    </script>
+</body>
+</html>
